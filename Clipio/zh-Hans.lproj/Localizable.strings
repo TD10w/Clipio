@@ -154,6 +154,18 @@
 
 "star_show_favorites" = "只看收藏（⇧Tab）";
 
+"star_group_media" = "媒体";
+
+"star_group_links" = "链接";
+
+"star_group_text" = "文字";
+
+"star_group_colors" = "颜色";
+
+"star_group_files" = "文件";
+
+"star_group_back" = "返回全部（Esc）";
+
 "collection_trash_failed" = "部分文件未能移入废纸篓，未确认完成的项目已保留。";
 
 "collection_trash_protected" = "Pin 项目受到保护。请先取消 Pin，再移入废纸篓。";

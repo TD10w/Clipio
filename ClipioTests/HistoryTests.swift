@@ -485,6 +485,68 @@ class HistoryTests: XCTestCase {
     XCTAssertEqual(history.searchQuery, "website")
   }
 
+  func testStarGroupClassifiesByContent() {
+    XCTAssertEqual(history.add(historyItem("https://github.com/TD10w/Clipio")).starGroup, .link)
+    XCTAssertEqual(history.add(historyItem("  www.example.com\n")).starGroup, .link)
+    XCTAssertEqual(history.add(historyItem("see https://example.com later")).starGroup, .text)
+    XCTAssertEqual(history.add(historyItem("ftp://example.com")).starGroup, .text)
+    XCTAssertEqual(history.add(historyItem("#4B9B8F")).starGroup, .color)
+    XCTAssertEqual(history.add(historyItem("Meeting notes")).starGroup, .text)
+  }
+
+  func testStarsFoldIntoTypeFoldersInEverydayView() async throws {
+    defer { history.setFilter(.all); history.searchQuery = "" }
+    history.setFilter(.all)
+    let link = history.add(historyItem("https://example.com/a"))
+    let link2 = history.add(historyItem("https://example.com/b"))
+    let note = history.add(historyItem("starred note"))
+    let recent = history.add(historyItem("recent copy"))
+    for item in [link, link2, note] { history.togglePin(item) }
+
+    XCTAssertEqual(history.starGroups.map(\.group), [.link, .text])
+    XCTAssertEqual(history.starGroups.map(\.count), [2, 1])
+    XCTAssertEqual(history.visibleItems, [recent], "Folded stars are hidden")
+
+    history.expandStarGroup(.link)
+    XCTAssertEqual(Set(history.visibleItems), [link, link2], "An open folder shows only its stars")
+    XCTAssertTrue([link.id, link2.id].contains(AppState.shared.navigator.leadHistoryItem?.id))
+
+    history.expandStarGroup(nil)
+    XCTAssertEqual(history.visibleItems, [recent])
+    XCTAssertEqual(AppState.shared.navigator.leadHistoryItem?.id, recent.id)
+
+    history.expandStarGroup(.text)
+    history.searchQuery = "e"
+    try await Task.sleep(for: .milliseconds(300))
+    XCTAssertNil(history.expandedStarGroup, "Searching leaves the folder")
+    XCTAssertTrue(history.items.allSatisfy(\.isVisible), "Search results are never folded")
+
+    history.searchQuery = ""
+    try await Task.sleep(for: .milliseconds(300))
+    history.setFilter(.favorites)
+    XCTAssertEqual(
+      Set(history.visibleItems.map(\.title)), Set([link, link2, note].map(\.title)),
+      "The star filter lists every star flat"
+    )
+  }
+
+  func testOpenFolderClosesWhenItEmptiesAndOnReopen() {
+    defer { history.setFilter(.all) }
+    history.setFilter(.all)
+    let note = history.add(historyItem("only starred note"))
+    let recent = history.add(historyItem("recent"))
+    history.togglePin(note)
+    history.expandStarGroup(.text)
+    history.togglePin(note)
+    XCTAssertNil(history.expandedStarGroup)
+    XCTAssertEqual(Set(history.visibleItems), [note, recent])
+
+    history.togglePin(note)
+    history.expandStarGroup(.text)
+    history.prepareForOpening()
+    XCTAssertNil(history.expandedStarGroup, "Every open starts folded")
+  }
+
   private func historyItem(_ value: String) -> HistoryItem {
     let contents = [
       HistoryItemContent(

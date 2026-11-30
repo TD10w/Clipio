@@ -1,3 +1,4 @@
+import SwiftUI
 import AppKit.NSRunningApplication
 import Defaults
 import KeyboardShortcuts
@@ -177,7 +178,14 @@ class Popup {
       return nil
     }
     if !composing, event.keyCode == 53 {
-      close()
+      // Esc first folds an open star folder; a second Esc closes the shelf.
+      if appState.shelfMode == .clipboard, appState.history.expandedStarGroup != nil {
+        Task { @MainActor in
+          withAnimation(.easeOut(duration: 0.18)) { appState.history.expandStarGroup(nil) }
+        }
+      } else {
+        close()
+      }
       return nil
     }
     if !composing, appState.shelfMode == .collection {
