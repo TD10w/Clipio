@@ -183,6 +183,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
       try? await AppState.shared.history.load()
       if RuntimeEnvironment.isUITesting {
         let environment = ProcessInfo.processInfo.environment
+        // Pins push the newest card off-screen; a realistic tail of older unpinned
+        // cards leaves room to its right so it can actually be centered.
+        let pinnedCount = Int(environment["CLIPIO_UI_TEST_PINNED_COUNT"] ?? "") ?? 0
+        let fillerCount = pinnedCount > 0 ? 60 : 0
+        for index in 0..<(fillerCount + pinnedCount) {
+          let content = HistoryItemContent(
+            type: NSPasteboard.PasteboardType.string.rawValue,
+            value: "Fixture \(index)".data(using: .utf8)
+          )
+          let item = HistoryItem(contents: [content])
+          item.title = item.generateTitle()
+          let decorator = AppState.shared.history.add(item)
+          if index >= fillerCount { AppState.shared.history.togglePin(decorator) }
+        }
         for key in ["CLIPIO_UI_TEST_OLDER_ITEM", "CLIPIO_UI_TEST_NEWER_ITEM"] {
           if let fixture = environment[key] {
             let content = HistoryItemContent(

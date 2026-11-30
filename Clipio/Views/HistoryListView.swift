@@ -3,11 +3,15 @@ import SwiftUI
 
 struct HistoryListView: View {
   static let coordinateSpaceName = "clipboard-shelf"
+  /// Covers the unfold spring plus the content fade-in.
+  static let openSettleDelay: TimeInterval = 0.5
 
   @Binding var searchQuery: String
   @FocusState.Binding var searchFocused: Bool
   @State private var cardFrames: [UUID: CGRect] = [:]
   @State private var hoveredID: UUID?
+  /// When the shelf last finished unfolding; nil while closed or opening.
+  @State private var expandedAt: Date?
 
   @Environment(AppState.self) private var appState
   @Environment(\.scenePhase) private var scenePhase
@@ -69,8 +73,19 @@ struct HistoryListView: View {
           guard let selection = appState.navigator.scrollTarget else { return }
           try? await Task.sleep(for: .milliseconds(10))
           guard !Task.isCancelled else { return }
-          withAnimation(.easeOut(duration: 0.15)) {
-            proxy.scrollTo(selection, anchor: .center)
+          // Opening jumps straight to the newest card. Animating that jump made the
+          // shelf visibly slide past the starred cards on every open.
+          let isSettled = expandedAt.map { Date().timeIntervalSince($0) > Self.openSettleDelay } ?? false
+          if isSettled {
+            withAnimation(.easeOut(duration: 0.15)) {
+              proxy.scrollTo(selection, anchor: .center)
+            }
+          } else {
+            var instant = Transaction()
+            instant.disablesAnimations = true
+            withTransaction(instant) {
+              proxy.scrollTo(selection, anchor: .center)
+            }
           }
           appState.navigator.scrollTarget = nil
         }
@@ -115,6 +130,9 @@ struct HistoryListView: View {
     .onChange(of: orderedItems.map(\.id)) { _, visibleIDs in
       cardFrames = cardFrames.filter { visibleIDs.contains($0.key) }
     }
+    .onChange(of: appState.shelfExpanded, initial: true) { _, expanded in
+      expandedAt = expanded ? Date() : nil
+    }
     .onChange(of: scenePhase) {
       if scenePhase == .active {
         searchFocused = true
@@ -125,3 +143,4 @@ struct HistoryListView: View {
     }
   }
 }
+
