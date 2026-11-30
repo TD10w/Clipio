@@ -92,6 +92,9 @@ class ClipioUITests: XCTestCase {
     if name.contains("testTabKeepsHeaderAndWindowPositionStable") {
       app.launchEnvironment["CLIPIO_UI_TEST_COLLECTION_ENTRY"] = "1"
     }
+    if name.contains("testReopenRecentersNewestCardPastManyPins") {
+      app.launchEnvironment["CLIPIO_UI_TEST_PINNED_COUNT"] = "5"
+    }
     app.launchEnvironment["CLIPIO_UI_TEST_OLDER_ITEM"] = copy2
     app.launchEnvironment["CLIPIO_UI_TEST_NEWER_ITEM"] = copy1
     app.launch()
@@ -630,6 +633,60 @@ class ClipioUITests: XCTestCase {
     app.typeKey(.tab, modifierFlags: [])
     assertExists(item(labeled: copy1))
     assertExists(item(labeled: copy2))
+  }
+
+  func testReopenRecentersNewestCardPastManyPins() {
+    openShelf()
+    let newest = item(labeled: copy1)
+    assertExists(newest)
+    usleep(800_000)
+    // The card shelf is the scroll view that contains the newest card.
+    let shelf = app.scrollViews.allElementsBoundByIndex.first { $0.frame.contains(newest.frame) }
+    guard let shelf else { return XCTFail("No scroll view contains the newest card") }
+    let shelfFrame = shelf.frame
+    assertCentered(newest, in: shelfFrame)
+
+    // Scroll back to the pinned cards, then close and reopen.
+    for _ in 0..<6 { shelf.scroll(byDeltaX: 2_000, deltaY: 0) }
+    usleep(500_000)
+    XCTAssertTrue(
+      !newest.exists || abs(newest.frame.midX - shelfFrame.midX) > 200,
+      "Precondition: the newest card should have scrolled away"
+    )
+    app.typeKey(.escape, modifierFlags: [])
+    assertPopupDismissed()
+    usleep(500_000)
+
+    openShelf()
+    assertExists(newest)
+    usleep(800_000)
+    assertCentered(newest, in: shelfFrame)
+
+    // Same again, but copy something new while the shelf is closed.
+    let reopenedShelf = app.scrollViews.allElementsBoundByIndex.first { $0.frame.contains(newest.frame) }
+    guard let reopenedShelf else { return XCTFail("No scroll view contains the newest card") }
+    for _ in 0..<6 { reopenedShelf.scroll(byDeltaX: 2_000, deltaY: 0) }
+    usleep(500_000)
+    app.typeKey(.escape, modifierFlags: [])
+    assertPopupDismissed()
+    copyToClipboard(copy3)
+
+    openShelf()
+    let copied = item(labeled: copy3)
+    assertExists(copied)
+    usleep(800_000)
+    assertCentered(copied, in: shelfFrame)
+  }
+
+  private func assertCentered(
+    _ element: XCUIElement, in container: CGRect, file: StaticString = #filePath, line: UInt = #line
+  ) {
+    let offset = abs(element.frame.midX - container.midX)
+    XCTAssertLessThan(
+      offset, 40,
+      "Newest card \(element.frame) is \(offset)pt from shelf center \(container)",
+      file: file, line: line
+    )
   }
 
   private func popUpWithHotkey() {
