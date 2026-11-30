@@ -45,10 +45,36 @@ struct HistoryListView: View {
     frames.removeValue(forKey: id)
   }
 
+  /// Folded star folders (or the way back out of an open one), always at the left.
+  @ViewBuilder
+  private var starFolders: some View {
+    let history = appState.history
+    if history.isStarFoldingActive {
+      if let group = history.expandedStarGroup {
+        StarGroupBackCardView(group: group) {
+          withAnimation(.easeOut(duration: 0.18)) { history.expandStarGroup(nil) }
+        }
+      } else {
+        let groups = history.starGroups
+        ForEach(groups, id: \.group) { entry in
+          StarGroupCardView(group: entry.group, count: entry.count) {
+            withAnimation(.easeOut(duration: 0.18)) { history.expandStarGroup(entry.group) }
+          }
+        }
+        if !groups.isEmpty, !orderedItems.isEmpty {
+          Capsule()
+            .fill(Color.primary.opacity(0.14))
+            .frame(width: 1.5, height: CardItemView.cardHeight - 40)
+        }
+      }
+    }
+  }
+
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       ScrollViewReader { proxy in
         LazyHStack(spacing: FloatingGlassStyle.cardSpacing) {
+          starFolders
           ForEach(orderedItems) { item in
             CardItemView(item: item, isHovered: hoveredID == item.id) {
               Task { appState.history.select(item) }

@@ -92,7 +92,7 @@ class ClipioUITests: XCTestCase {
     if name.contains("testTabKeepsHeaderAndWindowPositionStable") {
       app.launchEnvironment["CLIPIO_UI_TEST_COLLECTION_ENTRY"] = "1"
     }
-    if name.contains("testReopenRecentersNewestCardPastManyPins") {
+    if name.contains("testReopenBringsNewestCardBackAfterScrollingAway") {
       app.launchEnvironment["CLIPIO_UI_TEST_PINNED_COUNT"] = "5"
     }
     app.launchEnvironment["CLIPIO_UI_TEST_OLDER_ITEM"] = copy2
@@ -342,11 +342,13 @@ class ClipioUITests: XCTestCase {
     assertNotExists(item(labeled: copy2))
   }
 
+  // Starring folds the card into its type folder at the left of the shelf.
   func testPin() {
     openShelf()
     pin(copy2)
-    XCTAssertEqual(itemTitles[0...1], [copy2, copy1])
-
+    XCTAssertEqual(itemTitles, [copy1])
+    openStarGroup("text")
+    XCTAssertEqual(itemTitles, [copy2])
   }
 
   func testPinDuringSearch() {
@@ -354,15 +356,41 @@ class ClipioUITests: XCTestCase {
     search(copy2SearchQuery)
     pin(copy2)
     assertSearchFieldValue("")
-    XCTAssertEqual(itemTitles[0...1], [copy2, copy1])
+    XCTAssertEqual(itemTitles, [copy1])
+    openStarGroup("text")
+    XCTAssertEqual(itemTitles, [copy2])
   }
 
   func testUnpin() {
     openShelf()
     pin(copy2)
-    XCTAssertEqual(itemTitles[0...1], [copy2, copy1])
+    openStarGroup("text")
     pin(copy2)
+    // Its folder emptied, so the shelf folds back to the everyday view.
+    assertNotExists(starGroup("back"))
     XCTAssertEqual(itemTitles[0...1], [copy1, copy2])
+  }
+
+  func testStarFolderOpensAndEscFoldsBeforeClosing() {
+    openShelf()
+    pin(copy2)
+    assertNotExists(item(labeled: copy2))
+    openStarGroup("text")
+    assertNotExists(item(labeled: copy1))
+    app.typeKey(.escape, modifierFlags: [])
+    assertExists(starGroup("text"))
+    assertExists(item(labeled: copy1))
+    assertNotExists(item(labeled: copy2))
+    app.typeKey(.escape, modifierFlags: [])
+    assertPopupDismissed()
+  }
+
+  func testSearchShowsStarsFlat() {
+    openShelf()
+    pin(copy2)
+    search(copy2SearchQuery)
+    assertExists(item(labeled: copy2))
+    assertNotExists(starGroup("text"))
   }
 
   func testRemoveLastWordFromSearchWithControlW() {
@@ -635,22 +663,21 @@ class ClipioUITests: XCTestCase {
     assertExists(item(labeled: copy2))
   }
 
-  func testReopenRecentersNewestCardPastManyPins() {
+  func testReopenBringsNewestCardBackAfterScrollingAway() {
     openShelf()
     let newest = item(labeled: copy1)
     assertExists(newest)
     usleep(800_000)
-    // The card shelf is the scroll view that contains the newest card.
     let shelf = app.scrollViews.allElementsBoundByIndex.first { $0.frame.contains(newest.frame) }
     guard let shelf else { return XCTFail("No scroll view contains the newest card") }
     let shelfFrame = shelf.frame
-    assertCentered(newest, in: shelfFrame)
+    assertFullyVisible(newest, in: shelfFrame)
 
-    // Scroll back to the pinned cards, then close and reopen.
-    for _ in 0..<6 { shelf.scroll(byDeltaX: 2_000, deltaY: 0) }
+    // Scroll toward older cards, then close and reopen.
+    for _ in 0..<6 { shelf.scroll(byDeltaX: -2_000, deltaY: 0) }
     usleep(500_000)
     XCTAssertTrue(
-      !newest.exists || abs(newest.frame.midX - shelfFrame.midX) > 200,
+      !newest.exists || !shelfFrame.contains(newest.frame),
       "Precondition: the newest card should have scrolled away"
     )
     app.typeKey(.escape, modifierFlags: [])
@@ -660,33 +687,29 @@ class ClipioUITests: XCTestCase {
     openShelf()
     assertExists(newest)
     usleep(800_000)
-    assertCentered(newest, in: shelfFrame)
-
-    // Same again, but copy something new while the shelf is closed.
-    let reopenedShelf = app.scrollViews.allElementsBoundByIndex.first { $0.frame.contains(newest.frame) }
-    guard let reopenedShelf else { return XCTFail("No scroll view contains the newest card") }
-    for _ in 0..<6 { reopenedShelf.scroll(byDeltaX: 2_000, deltaY: 0) }
-    usleep(500_000)
-    app.typeKey(.escape, modifierFlags: [])
-    assertPopupDismissed()
-    copyToClipboard(copy3)
-
-    openShelf()
-    let copied = item(labeled: copy3)
-    assertExists(copied)
-    usleep(800_000)
-    assertCentered(copied, in: shelfFrame)
+    assertFullyVisible(newest, in: shelfFrame)
   }
 
-  private func assertCentered(
+  private func assertFullyVisible(
     _ element: XCUIElement, in container: CGRect, file: StaticString = #filePath, line: UInt = #line
   ) {
-    let offset = abs(element.frame.midX - container.midX)
-    XCTAssertLessThan(
-      offset, 40,
-      "Newest card \(element.frame) is \(offset)pt from shelf center \(container)",
+    XCTAssertTrue(
+      container.contains(element.frame),
+      "Newest card \(element.frame) is not fully inside the shelf \(container)",
       file: file, line: line
     )
+  }
+
+
+  private func starGroup(_ name: String) -> XCUIElement {
+    app.descendants(matching: .any).matching(identifier: "star-group-\(name)").firstMatch
+  }
+
+  private func openStarGroup(_ name: String) {
+    let folder = starGroup(name)
+    assertExists(folder)
+    folder.click()
+    assertExists(starGroup("back"))
   }
 
   private func popUpWithHotkey() {

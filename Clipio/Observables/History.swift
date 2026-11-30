@@ -26,6 +26,61 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
   }
 
   private(set) var filter: ClipboardFilter = .all
+
+  /// The star folder currently opened on the shelf; nil shows the folded folders.
+  private(set) var expandedStarGroup: StarGroup?
+
+  /// Stars fold into type folders only in the everyday view: all items, no search.
+  var isStarFoldingActive: Bool { filter == .all && searchQuery.isEmpty }
+
+  /// Non-empty folders with their star counts, in a fixed order.
+  var starGroups: [(group: StarGroup, count: Int)] {
+    let pins = pinnedItems
+    return StarGroup.allCases.compactMap { group in
+      let count = pins.filter { $0.starGroup == group }.count
+      return count > 0 ? (group, count) : nil
+    }
+  }
+
+  @MainActor
+  func expandStarGroup(_ group: StarGroup?) {
+    guard expandedStarGroup != group else { return }
+    expandedStarGroup = group
+    refreshFilteredItems(scrollToSelection: false)
+    if self === AppState.shared.history {
+      AppState.shared.appDelegate?.hidePreviewNow()
+      AppState.shared.navigator.select(item: defaultSelection)
+    }
+  }
+
+  /// What the shelf highlights when it (re)shows its default view.
+  var defaultSelection: HistoryItemDecorator? {
+    if filter == .favorites { return pinnedItems.first }
+    if let group = expandedStarGroup, isStarFoldingActive {
+      return pinnedItems.first { $0.starGroup == group }
+    }
+    return unpinnedItems.first ?? firstVisibleItem
+  }
+
+  /// Hides folded stars (or, inside an open folder, everything else) via
+  /// `isVisible`, which keyboard navigation and the shelf already respect.
+  private func applyStarFolding() {
+    if isStarFoldingActive, let group = expandedStarGroup,
+       !items.contains(where: { $0.isPinned && $0.starGroup == group }) {
+      expandedStarGroup = nil  // the open folder emptied out
+    }
+    for item in items {
+      let visible: Bool
+      if !isStarFoldingActive {
+        visible = true
+      } else if let group = expandedStarGroup {
+        visible = item.isPinned && item.starGroup == group
+      } else {
+        visible = item.isUnpinned
+      }
+      if item.isVisible != visible { item.isVisible = visible }
+    }
+  }
   @ObservationIgnored private var resetSearchOnOpening = false
 
   @MainActor
@@ -39,11 +94,12 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     refreshFilteredItems()
     if self === AppState.shared.history {
       AppState.shared.appDelegate?.hidePreviewNow()
-      AppState.shared.navigator.select(item: items.first)
+      AppState.shared.navigator.select(item: defaultSelection)
     }
   }
 
   func prepareForOpening() {
+    expandedStarGroup = nil
     filter = ClipboardFilter(rawValue: Defaults[.clipboardFilter]) ?? .all
     if resetSearchOnOpening {
       searchQuery = ""
@@ -51,7 +107,7 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     }
     refreshFilteredItems()
     if self === AppState.shared.history {
-      AppState.shared.navigator.select(item: filter == .favorites ? pinnedItems.first : (unpinnedItems.first ?? pinnedItems.first))
+      AppState.shared.navigator.select(item: defaultSelection)
     }
   }
 
@@ -73,13 +129,13 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     let scope = filter == .favorites ? all.filter(\.isPinned) : all
     updateItems(search.search(string: searchQuery, within: scope))
     if self === AppState.shared.history {
-      let visible = Set(items.map(\.id))
+      let visible = Set(visibleItems.map(\.id))
       let navigator = AppState.shared.navigator
       if navigator.selection.items.contains(where: { !visible.contains($0.id) }) {
         if scrollToSelection {
-          navigator.select(item: items.first)
+          navigator.select(item: defaultSelection)
         } else {
-          navigator.selectWithoutScrolling(item: items.first)
+          navigator.selectWithoutScrolling(item: defaultSelection)
         }
       }
     }
@@ -90,11 +146,13 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
 
   var searchQuery: String = "" {
     didSet {
+      // Searching looks across everything, so it leaves any open star folder.
+      if !searchQuery.isEmpty { expandedStarGroup = nil }
       throttler.throttle { [self] in
         refreshFilteredItems()
 
         if searchQuery.isEmpty {
-          AppState.shared.navigator.select(item: filter == .favorites ? pinnedItems.first : (unpinnedItems.first ?? pinnedItems.first))
+          AppState.shared.navigator.select(item: defaultSelection)
         } else {
           AppState.shared.navigator.highlightFirst()
         }
@@ -476,6 +534,7 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
       return item
     }
 
+    applyStarFolding()
     updateUnpinnedShortcuts()
   }
 

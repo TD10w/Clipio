@@ -97,6 +97,15 @@ class HistoryItemDecorator: Identifiable, Hashable, HasVisibility {
   var isPinned: Bool { item.pin != nil }
   var isUnpinned: Bool { item.pin == nil }
 
+  // Content never changes once stored, so classify once.
+  @ObservationIgnored private var cachedStarGroup: StarGroup?
+  var starGroup: StarGroup {
+    if let cachedStarGroup { return cachedStarGroup }
+    let group = StarGroup.classify(item, text: text)
+    cachedStarGroup = group
+    return group
+  }
+
   func hash(into hasher: inout Hasher) {
     // We need to hash title and attributedTitle, so SwiftUI knows it needs to update the view if they chage
     hasher.combine(id)

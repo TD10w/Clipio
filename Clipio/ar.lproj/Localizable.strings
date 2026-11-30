@@ -154,6 +154,18 @@
 
 "star_show_favorites" = "Show Favorites (⇧Tab)";
 
+"star_group_media" = "Media";
+
+"star_group_links" = "Links";
+
+"star_group_text" = "Text";
+
+"star_group_colors" = "Colors";
+
+"star_group_files" = "Files";
+
+"star_group_back" = "Back to All (Esc)";
+
 "collection_trash_failed" = "Some files could not be moved to the Trash. Unconfirmed items were kept.";
 
 "collection_trash_protected" = "Pinned files are protected. Unpin them before moving them to the Trash.";
