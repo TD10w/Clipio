@@ -47,6 +47,9 @@ struct ListHeaderView: View {
         .accessibilityLabel(Text(appState.history.filter == .favorites ? "star_show_all" : "star_show_favorites"))
         .accessibilityValue(Text(appState.history.filter == .favorites ? "star_favorites" : "star_all"))
         .accessibilityIdentifier("clipboard-filter")
+
+        StarGroupTabsView()
+          .padding(.leading, -4)
       }
 
       SearchFieldView(placeholder: "search_placeholder", query: $searchQuery)

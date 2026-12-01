@@ -180,9 +180,7 @@ class Popup {
     if !composing, event.keyCode == 53 {
       // Esc first folds an open star folder; a second Esc closes the shelf.
       if appState.shelfMode == .clipboard, appState.history.expandedStarGroup != nil {
-        Task { @MainActor in
-          withAnimation(.easeOut(duration: 0.18)) { appState.history.expandStarGroup(nil) }
-        }
+        Task { @MainActor in appState.history.expandStarGroup(nil) }
       } else {
         close()
       }

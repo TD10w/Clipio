@@ -16,7 +16,7 @@
 		CB0B11000000000000000002 /* OnboardingUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0B11000000000000000001 /* OnboardingUITests.swift */; };
 		0ABDD5122BB47F1E0054963B /* NSWorkspace+ApplicationName.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ABDD5112BB47F1E0054963B /* NSWorkspace+ApplicationName.swift */; };
 		176E8E742FE6733E00302852 /* CardItemView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 176E8E732FE6733E00302852 /* CardItemView.swift */; };
-		C11A00000000000000000004 /* StarGroupCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11A00000000000000000003 /* StarGroupCardView.swift */; };
+		C11A00000000000000000004 /* StarGroupTabsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11A00000000000000000003 /* StarGroupTabsView.swift */; };
 		2F0EC7792E7727E3003E2EA9 /* HeightReaderModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F0EC7782E7727E3003E2EA9 /* HeightReaderModifier.swift */; };
 		2F0EC77D2E773314003E2EA9 /* Selection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F0EC77C2E773314003E2EA9 /* Selection.swift */; };
 		2F1091D72F2B6E8400F5C454 /* AsyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F1091D62F2B6E8100F5C454 /* AsyncView.swift */; };
@@ -193,7 +193,7 @@
 		1180C7372826B6140086870C /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
 		11EB892C281DADFF00A78CB4 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/Localizable.strings; sourceTree = "<group>"; };
 		176E8E732FE6733E00302852 /* CardItemView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardItemView.swift; sourceTree = "<group>"; };
-		C11A00000000000000000003 /* StarGroupCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarGroupCardView.swift; sourceTree = "<group>"; };
+		C11A00000000000000000003 /* StarGroupTabsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarGroupTabsView.swift; sourceTree = "<group>"; };
 		CB5AFE000000000000000001 /* RuntimeEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeEnvironment.swift; sourceTree = "<group>"; };
 		2F0EC7782E7727E3003E2EA9 /* HeightReaderModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeightReaderModifier.swift; sourceTree = "<group>"; };
 		2F0EC77C2E773314003E2EA9 /* Selection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Selection.swift; sourceTree = "<group>"; };
@@ -676,7 +676,7 @@
 			isa = PBXGroup;
 			children = (
 				176E8E732FE6733E00302852 /* CardItemView.swift */,
-				C11A00000000000000000003 /* StarGroupCardView.swift */,
+				C11A00000000000000000003 /* StarGroupTabsView.swift */,
 				CB0F10000000000000000003 /* FloatingGlassStyle.swift */,
 				2F1091D62F2B6E8100F5C454 /* AsyncView.swift */,
 				2FF2E94F2E7808420093D72C /* AppImageView.swift */,
@@ -1139,7 +1139,7 @@
 				DAAEB196219694AE00A7883C /* About.swift in Sources */,
 				DA6D98E22AEABE03008A77CE /* Accessibility.swift in Sources */,
 				176E8E742FE6733E00302852 /* CardItemView.swift in Sources */,
-				C11A00000000000000000004 /* StarGroupCardView.swift in Sources */,
+				C11A00000000000000000004 /* StarGroupTabsView.swift in Sources */,
 				2F0EC7792E7727E3003E2EA9 /* HeightReaderModifier.swift in Sources */,
 				2F578C3D2EFFE8400088B759 /* ItemsProtocol.swift in Sources */,
 				DAFEF0B8249D7DEE006029E8 /* KeyboardShortcuts.Name+Shortcuts.swift in Sources */,

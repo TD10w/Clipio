@@ -342,7 +342,7 @@ class ClipioUITests: XCTestCase {
     assertNotExists(item(labeled: copy2))
   }
 
-  // Starring folds the card into its type folder at the left of the shelf.
+  // Starring moves the card into its type tab in the header.
   func testPin() {
     openShelf()
     pin(copy2)
@@ -366,8 +366,8 @@ class ClipioUITests: XCTestCase {
     pin(copy2)
     openStarGroup("text")
     pin(copy2)
-    // Its folder emptied, so the shelf folds back to the everyday view.
-    assertNotExists(starGroup("back"))
+    // Its folder emptied, so the tab goes and the shelf is back to everyday.
+    assertNotExists(starGroup("text"))
     XCTAssertEqual(itemTitles[0...1], [copy1, copy2])
   }
 
@@ -378,7 +378,7 @@ class ClipioUITests: XCTestCase {
     openStarGroup("text")
     assertNotExists(item(labeled: copy1))
     app.typeKey(.escape, modifierFlags: [])
-    assertExists(starGroup("text"))
+    assertStarGroup("text", isOpen: false)
     assertExists(item(labeled: copy1))
     assertNotExists(item(labeled: copy2))
     app.typeKey(.escape, modifierFlags: [])
@@ -390,7 +390,17 @@ class ClipioUITests: XCTestCase {
     pin(copy2)
     search(copy2SearchQuery)
     assertExists(item(labeled: copy2))
-    assertNotExists(starGroup("text"))
+    XCTAssertFalse(starGroup("text").isEnabled, "Search already shows stars; the tabs rest")
+  }
+
+  func testClickingOpenStarTabGoesBack() {
+    openShelf()
+    pin(copy2)
+    openStarGroup("text")
+    starGroup("text").click()
+    assertStarGroup("text", isOpen: false)
+    assertExists(item(labeled: copy1))
+    assertNotExists(item(labeled: copy2))
   }
 
   func testRemoveLastWordFromSearchWithControlW() {
@@ -709,7 +719,13 @@ class ClipioUITests: XCTestCase {
     let folder = starGroup(name)
     assertExists(folder)
     folder.click()
-    assertExists(starGroup("back"))
+    assertStarGroup(name, isOpen: true)
+  }
+
+  private func assertStarGroup(_ name: String, isOpen: Bool) {
+    let selected = NSPredicate(format: "isSelected == %@", NSNumber(value: isOpen))
+    let found = expectation(for: selected, evaluatedWith: starGroup(name))
+    wait(for: [found], timeout: 3)
   }
 
   private func popUpWithHotkey() {
