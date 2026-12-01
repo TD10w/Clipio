@@ -73,7 +73,7 @@ Replace Maccy's vertical list with a **horizontal card shelf** that drops down f
 | Drag card out to paste (text + image as PNG) | ✅ Done (image drag occasionally flaky) |
 | Hover preview popup (`PreviewPopupPanel`, below shelf) | ✅ Done; tuning size/layout |
 | Rename to Clipio + new app icon | ✅ Done |
-| Star folders: stars fold into auto type folders (media/links/text/colors/files) at the shelf's left; click to open, Esc folds back; search and the ⭐ filter show stars flat | ✅ Done (`StarGroup`, `StarGroupCardView`) |
+| Star types: stars live behind ⭐ (everyday shelf shows only recent copies). Resting on ⭐ floats a row (All / media / links / text / colors / files, auto-classified) for one-click access; in the ⭐ view the row stays inline to switch types; ⭐ again or Esc returns to recent copies; everyday search shows stars flat | ✅ Done (`StarGroup`, `StarGroupTabsView`) |
 | Drag to reorder | ❌ Dropped (kept lightweight) |
 | Integrated slideout preview (original Maccy) | ❌ Removed; replaced by popup |
 
@@ -158,6 +158,6 @@ To check for real duplicates, compare against the original before deleting anyth
 
 - Website screenshot preview (requires network fetch per URL, kills lightweight feel)
 - User-defined category/tag system (needs database schema changes, too complex).
-  Star folders are the deliberate lightweight alternative: grouping is derived from
+  Star types are the deliberate lightweight alternative: grouping is derived from
   content type at runtime (`StarGroup.classify`), nothing is stored, no migration.
 - Cloud sync (defeats the privacy-first design)
