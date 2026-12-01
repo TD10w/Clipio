@@ -10,6 +10,23 @@ struct ListHeaderView: View {
   @Environment(\.scenePhase) private var scenePhase
 
   @Default(.showTitle) private var showTitle
+  @State private var starHover = false
+  @State private var starHoverTask: Task<Void, Never>?
+
+  private var showsFloatingStarTypes: Bool {
+    starHover && appState.history.filter == .all && appState.history.starCount > 0
+  }
+
+  /// Opens after a short rest so passing over ⭐ doesn't flash the row, and closes
+  /// after a short grace so the pointer can travel from ⭐ onto the row.
+  private func setStarHover(_ hovering: Bool) {
+    starHoverTask?.cancel()
+    starHoverTask = Task { @MainActor in
+      try? await Task.sleep(for: .milliseconds(hovering ? 200 : 180))
+      guard !Task.isCancelled else { return }
+      withAnimation(.easeOut(duration: 0.16)) { starHover = hovering }
+    }
+  }
 
   var body: some View {
     HStack(spacing: 12) {
@@ -47,6 +64,19 @@ struct ListHeaderView: View {
         .accessibilityLabel(Text(appState.history.filter == .favorites ? "star_show_all" : "star_show_favorites"))
         .accessibilityValue(Text(appState.history.filter == .favorites ? "star_favorites" : "star_all"))
         .accessibilityIdentifier("clipboard-filter")
+        .onHover { setStarHover($0) }
+        // Resting on ⭐ floats the star types over the search field, so any type
+        // is one click away without the header changing width.
+        .overlay(alignment: .leading) {
+          if showsFloatingStarTypes {
+            StarGroupTabsView(floating: true) { starHover = false }
+              .fixedSize()
+              .offset(x: FloatingGlassStyle.toolbarControlSize + 4)
+              .onHover { setStarHover($0) }
+              .transition(.opacity.combined(with: .move(edge: .leading)))
+          }
+        }
+        .zIndex(1)
 
         if appState.history.filter == .favorites, appState.history.starCount > 0 {
           StarGroupTabsView()
@@ -68,5 +98,9 @@ struct ListHeaderView: View {
         .offset(y: appState.searchVisible ? 0 : -Popup.itemHeight)
     }
     .animation(.easeOut(duration: 0.18), value: appState.history.filter)
+    .onChange(of: appState.shelfExpanded) {
+      starHoverTask?.cancel()
+      starHover = false
+    }
   }
 }

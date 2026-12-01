@@ -1,32 +1,45 @@
 import SwiftUI
 
-/// Shown beside ⭐ while it is on: All, then one segment per type of star.
-/// Picking a type narrows the shelf to it; ⭐ again (or Esc) returns to the
-/// newest copies. Unselected types show icon + count; the selected one adds its name.
+/// All, then one segment per type of star. Inline beside ⭐ while it is on, or
+/// floating over the search field while the pointer rests on ⭐. Picking a type
+/// opens the ⭐ view narrowed to it; ⭐ again (or Esc) returns to the newest copies.
+/// Unselected types show icon + count; the selected one adds its name.
 struct StarGroupTabsView: View {
+  /// Floating over the search field from a hover on ⭐ (rather than inline in the ⭐ view).
+  var floating = false
+  var onPick: () -> Void = {}
+
   @Environment(AppState.self) private var appState
+
+  private func pick(_ group: StarGroup?) {
+    let history = appState.history
+    if history.filter != .favorites { history.setFilter(.favorites) }
+    history.setStarGroupFilter(group)
+    onPick()
+  }
 
   var body: some View {
     let history = appState.history
+    let inStarView = history.filter == .favorites
     let selected = history.starGroupFilter
     HStack(spacing: 0) {
       StarSegment(
-        id: "all", isSelected: selected == nil,
+        id: "all", isSelected: inStarView && selected == nil,
         label: Text("star_all"), help: Text("star_all")
       ) {
-        history.setStarGroupFilter(nil)
+        pick(nil)
       } content: {
         Text("star_all")
         Text("\(history.starCount)").foregroundStyle(.secondary)
       }
 
       ForEach(history.starGroups, id: \.group) { entry in
-        let isSelected = selected == entry.group
+        let isSelected = inStarView && selected == entry.group
         StarSegment(
           id: entry.group.rawValue, isSelected: isSelected,
           label: Text(entry.group.titleKey), help: Text(entry.group.titleKey)
         ) {
-          history.setStarGroupFilter(entry.group)
+          pick(entry.group)
         } content: {
           Image(systemName: entry.group.symbol).font(.system(size: 12, weight: .medium))
           if isSelected { Text(entry.group.titleKey) }
@@ -35,7 +48,16 @@ struct StarGroupTabsView: View {
       }
     }
     .padding(2)
-    .background(Color.primary.opacity(0.07), in: Capsule(style: .continuous))
+    .background {
+      let shape = Capsule(style: .continuous)
+      if floating {
+        shape.fill(.regularMaterial)
+          .overlay(shape.strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.8))
+          .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+      } else {
+        shape.fill(Color.primary.opacity(0.07))
+      }
+    }
     .animation(.easeOut(duration: 0.16), value: selected)
   }
 }

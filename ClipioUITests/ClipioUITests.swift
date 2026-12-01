@@ -369,7 +369,6 @@ class ClipioUITests: XCTestCase {
     // Its type emptied, so the segment goes; Esc returns to everyday copies.
     assertNotExists(starGroup("text"))
     app.typeKey(.escape, modifierFlags: [])
-    assertNotExists(starGroup("all"))
     XCTAssertEqual(itemTitles[0...1], [copy1, copy2])
   }
 
@@ -389,7 +388,6 @@ class ClipioUITests: XCTestCase {
     openStarGroup("text")
     assertNotExists(item(labeled: copy1))
     app.typeKey(.escape, modifierFlags: [])
-    assertNotExists(starGroup("all"))
     assertExists(item(labeled: copy1))
     assertNotExists(item(labeled: copy2))
     app.typeKey(.escape, modifierFlags: [])
@@ -401,9 +399,20 @@ class ClipioUITests: XCTestCase {
     pin(copy2)
     openStarGroup("text")
     app.buttons["clipboard-filter"].click()
-    assertNotExists(starGroup("all"))
     assertExists(item(labeled: copy1))
     assertNotExists(item(labeled: copy2))
+  }
+
+  // Resting on ⭐ floats the types out, so a type is a single click away.
+  func testHoverStarRevealsTypesForOneClick() {
+    openShelf()
+    pin(copy2)
+    assertNotExists(starGroup("text"))
+    app.buttons["clipboard-filter"].hover()
+    assertExists(starGroup("text"))
+    starGroup("text").click()
+    assertStarGroup("text", isOpen: true)
+    XCTAssertEqual(itemTitles, [copy2])
   }
 
   func testSearchShowsStarsFlat() {
