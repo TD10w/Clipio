@@ -12,6 +12,8 @@ struct HistoryListView: View {
   @State private var hoveredID: UUID?
   /// When the shelf last finished unfolding; nil while closed or opening.
   @State private var expandedAt: Date?
+  /// When ⭐ or a star type last swapped the shelf's contents.
+  @State private var starGroupChangedAt: Date?
 
   @Environment(AppState.self) private var appState
   @Environment(\.scenePhase) private var scenePhase
@@ -45,36 +47,10 @@ struct HistoryListView: View {
     frames.removeValue(forKey: id)
   }
 
-  /// Folded star folders (or the way back out of an open one), always at the left.
-  @ViewBuilder
-  private var starFolders: some View {
-    let history = appState.history
-    if history.isStarFoldingActive {
-      if let group = history.expandedStarGroup {
-        StarGroupBackCardView(group: group) {
-          withAnimation(.easeOut(duration: 0.18)) { history.expandStarGroup(nil) }
-        }
-      } else {
-        let groups = history.starGroups
-        ForEach(groups, id: \.group) { entry in
-          StarGroupCardView(group: entry.group, count: entry.count) {
-            withAnimation(.easeOut(duration: 0.18)) { history.expandStarGroup(entry.group) }
-          }
-        }
-        if !groups.isEmpty, !orderedItems.isEmpty {
-          Capsule()
-            .fill(Color.primary.opacity(0.14))
-            .frame(width: 1.5, height: CardItemView.cardHeight - 40)
-        }
-      }
-    }
-  }
-
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       ScrollViewReader { proxy in
         LazyHStack(spacing: FloatingGlassStyle.cardSpacing) {
-          starFolders
           ForEach(orderedItems) { item in
             CardItemView(item: item, isHovered: hoveredID == item.id) {
               Task { appState.history.select(item) }
@@ -99,9 +75,11 @@ struct HistoryListView: View {
           guard let selection = appState.navigator.scrollTarget else { return }
           try? await Task.sleep(for: .milliseconds(10))
           guard !Task.isCancelled else { return }
-          // Opening jumps straight to the newest card. Animating that jump made the
-          // shelf visibly slide past the starred cards on every open.
-          let isSettled = expandedAt.map { Date().timeIntervalSince($0) > Self.openSettleDelay } ?? false
+          // Opening, or swapping in a star folder, jumps straight to the target.
+          // Animating that jump made the shelf visibly slide across old content.
+          let now = Date()
+          let isSettled = (expandedAt.map { now.timeIntervalSince($0) > Self.openSettleDelay } ?? false)
+            && (starGroupChangedAt.map { now.timeIntervalSince($0) > Self.openSettleDelay } ?? true)
           if isSettled {
             withAnimation(.easeOut(duration: 0.15)) {
               proxy.scrollTo(selection, anchor: .center)
@@ -158,6 +136,12 @@ struct HistoryListView: View {
     }
     .onChange(of: appState.shelfExpanded, initial: true) { _, expanded in
       expandedAt = expanded ? Date() : nil
+    }
+    .onChange(of: appState.history.starGroupFilter) {
+      starGroupChangedAt = Date()
+    }
+    .onChange(of: appState.history.filter) {
+      starGroupChangedAt = Date()
     }
     .onChange(of: scenePhase) {
       if scenePhase == .active {
