@@ -13,6 +13,10 @@ struct ListHeaderView: View {
   @State private var starHover = false
   @State private var starHoverTask: Task<Void, Never>?
 
+  /// Fades in place and grows slightly out of ⭐, like a native popover,
+  /// instead of sliding sideways across the header.
+  static let starTypesTransition: AnyTransition = .opacity.combined(with: .scale(scale: 0.94, anchor: .leading))
+
   private var showsFloatingStarTypes: Bool {
     starHover && appState.history.filter == .all && appState.history.starCount > 0
   }
@@ -24,7 +28,7 @@ struct ListHeaderView: View {
     starHoverTask = Task { @MainActor in
       try? await Task.sleep(for: .milliseconds(hovering ? 200 : 180))
       guard !Task.isCancelled else { return }
-      withAnimation(.easeOut(duration: 0.16)) { starHover = hovering }
+      withAnimation(hovering ? .easeOut(duration: 0.14) : .easeIn(duration: 0.1)) { starHover = hovering }
     }
   }
 
@@ -73,7 +77,7 @@ struct ListHeaderView: View {
               .fixedSize()
               .offset(x: FloatingGlassStyle.toolbarControlSize + 4)
               .onHover { setStarHover($0) }
-              .transition(.opacity.combined(with: .move(edge: .leading)))
+              .transition(Self.starTypesTransition)
           }
         }
         .zIndex(1)
@@ -81,7 +85,7 @@ struct ListHeaderView: View {
         if appState.history.filter == .favorites, appState.history.starCount > 0 {
           StarGroupTabsView()
             .padding(.leading, -4)
-            .transition(.opacity.combined(with: .move(edge: .leading)))
+            .transition(Self.starTypesTransition)
         }
       }
 
@@ -97,7 +101,7 @@ struct ListHeaderView: View {
         // Only reliable way to disable the cursor. allowsHitTesting() does not work
         .offset(y: appState.searchVisible ? 0 : -Popup.itemHeight)
     }
-    .animation(.easeOut(duration: 0.18), value: appState.history.filter)
+    .animation(.easeOut(duration: 0.14), value: appState.history.filter)
     .onChange(of: appState.shelfExpanded) {
       starHoverTask?.cancel()
       starHover = false
