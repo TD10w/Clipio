@@ -11,7 +11,7 @@ struct StarGroupTabsView: View {
   var body: some View {
     let history = appState.history
     let active = history.isStarFoldingActive
-    HStack(spacing: 6) {
+    HStack(spacing: 0) {
       ForEach(history.starGroups, id: \.group) { entry in
         StarGroupTab(
           group: entry.group,
@@ -38,19 +38,21 @@ private struct StarGroupTab: View {
 
   var body: some View {
     let shape = Capsule(style: .continuous)
+    // Plain like the clipboard and ⭐ icons beside it; only the open tab gets a fill.
     Button(action: onTap) {
-      HStack(spacing: 4) {
+      HStack(alignment: .firstTextBaseline, spacing: 3) {
         Image(systemName: group.symbol)
-          .font(.system(size: 11.5, weight: .medium))
+          .font(.system(size: 13.5, weight: .medium))
         Text("\(count)")
-          .font(.system(size: 11, weight: .semibold))
-          .foregroundStyle(isOpen ? Color.primary : starGold)
+          .font(.system(size: 10.5, weight: .semibold).monospacedDigit())
+          .foregroundStyle(.secondary)
       }
-      .padding(.horizontal, 9)
+      .foregroundStyle(.primary)
+      .padding(.horizontal, 8)
       .frame(height: FloatingGlassStyle.toolbarControlSize)
-      .background(.regularMaterial, in: shape)
-      .overlay(shape.fill(starGold.opacity(isOpen ? 0.4 : (isHovered ? 0.14 : 0))).allowsHitTesting(false))
-      .overlay(shape.strokeBorder(isOpen ? starGold.opacity(0.8) : Color.primary.opacity(0.12), lineWidth: isOpen ? 1 : 0.8))
+      .background(
+        shape.fill(isOpen ? starGold.opacity(0.45) : Color.primary.opacity(isHovered ? 0.07 : 0))
+      )
       .contentShape(shape)
     }
     .buttonStyle(.plain)

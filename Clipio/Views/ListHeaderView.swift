@@ -49,7 +49,7 @@ struct ListHeaderView: View {
         .accessibilityIdentifier("clipboard-filter")
 
         StarGroupTabsView()
-          .padding(.leading, -4)
+          .padding(.leading, -8)
       }
 
       SearchFieldView(placeholder: "search_placeholder", query: $searchQuery)
