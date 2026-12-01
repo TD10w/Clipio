@@ -12,7 +12,7 @@ struct HistoryListView: View {
   @State private var hoveredID: UUID?
   /// When the shelf last finished unfolding; nil while closed or opening.
   @State private var expandedAt: Date?
-  /// When a star tab last swapped the shelf's contents.
+  /// When ⭐ or a star type last swapped the shelf's contents.
   @State private var starGroupChangedAt: Date?
 
   @Environment(AppState.self) private var appState
@@ -137,7 +137,10 @@ struct HistoryListView: View {
     .onChange(of: appState.shelfExpanded, initial: true) { _, expanded in
       expandedAt = expanded ? Date() : nil
     }
-    .onChange(of: appState.history.expandedStarGroup) {
+    .onChange(of: appState.history.starGroupFilter) {
+      starGroupChangedAt = Date()
+    }
+    .onChange(of: appState.history.filter) {
       starGroupChangedAt = Date()
     }
     .onChange(of: scenePhase) {

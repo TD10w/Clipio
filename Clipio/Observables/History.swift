@@ -27,25 +27,29 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
 
   private(set) var filter: ClipboardFilter = .all
 
-  /// The star folder currently opened on the shelf; nil shows the folded folders.
-  private(set) var expandedStarGroup: StarGroup?
+  /// Narrows the ⭐ view to one type of star; nil shows every star.
+  /// Only meaningful while `filter == .favorites`.
+  private(set) var starGroupFilter: StarGroup?
 
-  /// Stars fold into type folders only in the everyday view: all items, no search.
-  var isStarFoldingActive: Bool { filter == .all && searchQuery.isEmpty }
+  /// The everyday view: no search, no ⭐. Stars stay behind the ⭐ button then,
+  /// so the shelf opens straight onto the newest copies.
+  var isEverydayView: Bool { filter == .all && searchQuery.isEmpty }
 
-  /// Non-empty folders with their star counts, in a fixed order.
+  /// Types that have stars, with counts across every star (not just search hits).
   var starGroups: [(group: StarGroup, count: Int)] {
-    let pins = pinnedItems
+    let pins = all.filter(\.isPinned)
     return StarGroup.allCases.compactMap { group in
       let count = pins.filter { $0.starGroup == group }.count
       return count > 0 ? (group, count) : nil
     }
   }
 
+  var starCount: Int { all.filter(\.isPinned).count }
+
   @MainActor
-  func expandStarGroup(_ group: StarGroup?) {
-    guard expandedStarGroup != group else { return }
-    expandedStarGroup = group
+  func setStarGroupFilter(_ group: StarGroup?) {
+    guard filter == .favorites, starGroupFilter != group else { return }
+    starGroupFilter = group
     refreshFilteredItems(scrollToSelection: false)
     if self === AppState.shared.history {
       AppState.shared.appDelegate?.hidePreviewNow()
@@ -55,28 +59,25 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
 
   /// What the shelf highlights when it (re)shows its default view.
   var defaultSelection: HistoryItemDecorator? {
-    if filter == .favorites { return pinnedItems.first }
-    if let group = expandedStarGroup, isStarFoldingActive {
-      return pinnedItems.first { $0.starGroup == group }
-    }
+    if filter == .favorites { return firstVisibleItem }
     return unpinnedItems.first ?? firstVisibleItem
   }
 
-  /// Hides folded stars (or, inside an open folder, everything else) via
-  /// `isVisible`, which keyboard navigation and the shelf already respect.
+  /// Hides stars in the everyday view, and other types under a ⭐ type filter,
+  /// via `isVisible`, which keyboard navigation and the shelf already respect.
   private func applyStarFolding() {
-    if isStarFoldingActive, let group = expandedStarGroup,
-       !items.contains(where: { $0.isPinned && $0.starGroup == group }) {
-      expandedStarGroup = nil  // the open folder emptied out
+    if let group = starGroupFilter,
+       filter != .favorites || !all.contains(where: { $0.isPinned && $0.starGroup == group }) {
+      starGroupFilter = nil  // left the ⭐ view, or that type emptied out
     }
     for item in items {
       let visible: Bool
-      if !isStarFoldingActive {
-        visible = true
-      } else if let group = expandedStarGroup {
-        visible = item.isPinned && item.starGroup == group
-      } else {
+      if filter == .favorites, let group = starGroupFilter {
+        visible = item.starGroup == group
+      } else if isEverydayView {
         visible = item.isUnpinned
+      } else {
+        visible = true
       }
       if item.isVisible != visible { item.isVisible = visible }
     }
@@ -99,7 +100,7 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
   }
 
   func prepareForOpening() {
-    expandedStarGroup = nil
+    starGroupFilter = nil
     filter = ClipboardFilter(rawValue: Defaults[.clipboardFilter]) ?? .all
     if resetSearchOnOpening {
       searchQuery = ""
@@ -146,8 +147,6 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
 
   var searchQuery: String = "" {
     didSet {
-      // Searching looks across everything, so it leaves any open star folder.
-      if !searchQuery.isEmpty { expandedStarGroup = nil }
       throttler.throttle { [self] in
         refreshFilteredItems()
 

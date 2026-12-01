@@ -48,8 +48,11 @@ struct ListHeaderView: View {
         .accessibilityValue(Text(appState.history.filter == .favorites ? "star_favorites" : "star_all"))
         .accessibilityIdentifier("clipboard-filter")
 
-        StarGroupTabsView()
-          .padding(.leading, -8)
+        if appState.history.filter == .favorites, appState.history.starCount > 0 {
+          StarGroupTabsView()
+            .padding(.leading, -4)
+            .transition(.opacity.combined(with: .move(edge: .leading)))
+        }
       }
 
       SearchFieldView(placeholder: "search_placeholder", query: $searchQuery)
@@ -64,5 +67,6 @@ struct ListHeaderView: View {
         // Only reliable way to disable the cursor. allowsHitTesting() does not work
         .offset(y: appState.searchVisible ? 0 : -Popup.itemHeight)
     }
+    .animation(.easeOut(duration: 0.18), value: appState.history.filter)
   }
 }

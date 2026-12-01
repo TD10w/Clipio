@@ -342,7 +342,7 @@ class ClipioUITests: XCTestCase {
     assertNotExists(item(labeled: copy2))
   }
 
-  // Starring moves the card into its type tab in the header.
+  // Starring moves the card behind ⭐, where the type segments narrow it down.
   func testPin() {
     openShelf()
     pin(copy2)
@@ -366,23 +366,44 @@ class ClipioUITests: XCTestCase {
     pin(copy2)
     openStarGroup("text")
     pin(copy2)
-    // Its folder emptied, so the tab goes and the shelf is back to everyday.
+    // Its type emptied, so the segment goes; Esc returns to everyday copies.
     assertNotExists(starGroup("text"))
+    app.typeKey(.escape, modifierFlags: [])
+    assertNotExists(starGroup("all"))
     XCTAssertEqual(itemTitles[0...1], [copy1, copy2])
   }
 
-  func testStarFolderOpensAndEscFoldsBeforeClosing() {
+  func testStarTypeSegmentsAppearOnlyInStarView() {
     openShelf()
     pin(copy2)
-    assertNotExists(item(labeled: copy2))
+    assertNotExists(starGroup("all"))
+    app.buttons["clipboard-filter"].click()
+    assertStarGroup("all", isOpen: true)
+    assertExists(item(labeled: copy2))
+    assertNotExists(item(labeled: copy1))
+  }
+
+  func testEscLeavesStarViewBeforeClosing() {
+    openShelf()
+    pin(copy2)
     openStarGroup("text")
     assertNotExists(item(labeled: copy1))
     app.typeKey(.escape, modifierFlags: [])
-    assertStarGroup("text", isOpen: false)
+    assertNotExists(starGroup("all"))
     assertExists(item(labeled: copy1))
     assertNotExists(item(labeled: copy2))
     app.typeKey(.escape, modifierFlags: [])
     assertPopupDismissed()
+  }
+
+  func testStarButtonAgainGoesBack() {
+    openShelf()
+    pin(copy2)
+    openStarGroup("text")
+    app.buttons["clipboard-filter"].click()
+    assertNotExists(starGroup("all"))
+    assertExists(item(labeled: copy1))
+    assertNotExists(item(labeled: copy2))
   }
 
   func testSearchShowsStarsFlat() {
@@ -390,17 +411,7 @@ class ClipioUITests: XCTestCase {
     pin(copy2)
     search(copy2SearchQuery)
     assertExists(item(labeled: copy2))
-    XCTAssertFalse(starGroup("text").isEnabled, "Search already shows stars; the tabs rest")
-  }
-
-  func testClickingOpenStarTabGoesBack() {
-    openShelf()
-    pin(copy2)
-    openStarGroup("text")
-    starGroup("text").click()
-    assertStarGroup("text", isOpen: false)
-    assertExists(item(labeled: copy1))
-    assertNotExists(item(labeled: copy2))
+    assertNotExists(starGroup("all"))
   }
 
   func testRemoveLastWordFromSearchWithControlW() {
@@ -716,6 +727,7 @@ class ClipioUITests: XCTestCase {
   }
 
   private func openStarGroup(_ name: String) {
+    if !starGroup("all").exists { app.buttons["clipboard-filter"].click() }
     let folder = starGroup(name)
     assertExists(folder)
     folder.click()

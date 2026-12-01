@@ -178,9 +178,9 @@ class Popup {
       return nil
     }
     if !composing, event.keyCode == 53 {
-      // Esc first folds an open star folder; a second Esc closes the shelf.
-      if appState.shelfMode == .clipboard, appState.history.expandedStarGroup != nil {
-        Task { @MainActor in appState.history.expandStarGroup(nil) }
+      // Esc first leaves the ⭐ view for the newest copies; a second Esc closes the shelf.
+      if appState.shelfMode == .clipboard, appState.history.filter == .favorites {
+        Task { @MainActor in appState.history.setFilter(.all) }
       } else {
         close()
       }
